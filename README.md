@@ -1,21 +1,21 @@
 # ☕ Grids & Circles
 
-**원두 주문·관리 서비스(Spring Boot · Next.js)에서 주문 생성·병합, 관리자 매출 통계, 공통 오류 규격을 구현하고 팀장을 맡은 프로젝트입니다.**
+**원두 주문, 관리 서비스(Spring Boot, Next.js)에서 주문 생성, 병합, 관리자 매출 통계, 공통 오류 규격을 구현하고 팀장을 맡은 프로젝트입니다.**
 경계값 테스트로 "오후 2시 합배송" 구간 계산 결함을 찾아 고쳤고, 본인 담당 테스트 32개가 모두 통과합니다(2026-10-26 재실행).
 
-🔗 [배포 서비스](https://nbe-14-1-yukgaejang-1.vercel.app/) · [관리자 페이지](https://nbe-14-1-yukgaejang-1.vercel.app/admin)
+🔗 [배포 서비스](https://nbe-14-1-yukgaejang-1.vercel.app/), [관리자 페이지](https://nbe-14-1-yukgaejang-1.vercel.app/admin)
 
 ## 👤 담당 역할 및 주요 구현
 
 | 구분 | 구현 내용 | 위치 |
 | --- | --- | --- |
-| 주문 도메인 | `Order`·`OrderItem` 연관관계, 주문 생성과 초기 병합 흐름, 동일 상품 수량 합산 | `OrderService.createOrder`, `Order`, `OrderItem` |
+| 주문 도메인 | `Order`, `OrderItem` 연관관계, 주문 생성과 초기 병합 흐름, 동일 상품 수량 합산 | `OrderService.createOrder`, `Order`, `OrderItem` |
 | 배송 구간 검증 | 시간 계산을 공통 유틸로 분리하자고 제안하고, 경계값 테스트 5개로 14시 이후 구간 계산 결함을 찾아 수정 | `BatchTimeWindowUtil`, `BatchTimeWindowUtilTest` |
 | 공통 오류 규격 | 문자열로 흩어진 오류 코드를 `ErrorCode` enum으로 모으고, 모든 오류 응답을 `{code, message, timestamp}`로 통일 | `ErrorCode`, `ApiException`, `GlobalExceptionHandler` |
-| 관리자 통계 | JPQL `SUM`·`GROUP BY`·Projection으로 일별·월별 매출과 판매량 상위 상품을 DB에서 집계 | `StatisticsService`, `OrderItemRepository` |
-| 테스트 | 주문·배송 구간·통계 테스트 7개 파일, 32개 (단위·통합·MySQL 호환성 분리) | `backend/src/test/.../order`, `global/util` |
-| 프런트엔드 보완 | 통계 대시보드 API 연동, API 주소 환경변수화, 목록의 로딩·오류·빈 상태 처리, `Suspense` 빌드 오류 수정 | `frontend/app/admin/statistics` 등 |
-| 팀 운영 | 팀장. 역할·우선순위 조정, 회의 시간 상한 운영, README·API 명세·QA 항목 정리 | |
+| 관리자 통계 | JPQL `SUM`, `GROUP BY`, Projection으로 일별, 월별 매출과 판매량 상위 상품을 DB에서 집계 | `StatisticsService`, `OrderItemRepository` |
+| 테스트 | 주문, 배송 구간, 통계 테스트 7개 파일, 32개 (단위, 통합, MySQL 호환성 분리) | `backend/src/test/.../order`, `global/util` |
+| 프런트엔드 보완 | 통계 대시보드 API 연동, API 주소 환경변수화, 목록의 로딩, 오류, 빈 상태 처리, `Suspense` 빌드 오류 수정 | `frontend/app/admin/statistics` 등 |
+| 팀 운영 | 팀장. 역할, 우선순위 조정, 회의 시간 상한 운영, README, API 명세, QA 항목 정리 | |
 
 ## 🏗️ 시스템 아키텍처
 
@@ -25,7 +25,7 @@ Controller–Service–Repository 계층으로 나누고, 주문 병합과 배�
 
 ## 📡 주요 API
 
-Base URL `/api/v1` · 오류 응답은 모두 `{code, message, timestamp}` 형식입니다.
+Base URL `/api/v1`, 오류 응답은 모두 `{code, message, timestamp}` 형식입니다.
 
 | Method | Endpoint | 설명 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Base URL `/api/v1` · 오류 응답은 모두 `{code, message, timestamp}` 형�
 - **문제**: 같은 배송 구간(전날 14시 ~ 당일 14시)의 주문은 하나로 병합합니다. 그런데 최초 `BatchTimeWindowUtil`은 입력 시각과 상관없이 항상 "전날 14:00 ~ 당일 14:00"을 반환했습니다. 그래서 14시 이후 주문도 이미 끝난 구간에서 기존 주문을 찾을 수 있었습니다.
 - **발견**: 14:00:01 경계값 테스트에서 기대한 구간 시작은 `2026-08-26T14:00`이었지만 실제로는 `2026-08-25T14:00`이었습니다. 계산된 구간 안에 입력 시각 자신이 들어 있지 않았습니다.
 - **선택**: 구간을 `[start, end)`(시작 포함, 끝 제외)로 정의하고, 입력 시각이 당일 14시 이전인지 `isBefore(todayCutoff)`로 나눠 이전 구간과 새 구간을 반환하게 고쳤습니다. 14:00:00은 새 구간의 시작입니다.
-- **검토한 대안**: 회의에서는 구간 끝을 13:59:59로 두는 안도 있었습니다. 그러나 시간 정밀도가 밀리초·나노초로 내려가면 그 사이에 빈틈이 생기므로, 다음 구간의 시작을 끝값으로 쓰는 방식을 골랐습니다.
+- **검토한 대안**: 회의에서는 구간 끝을 13:59:59로 두는 안도 있었습니다. 그러나 시간 정밀도가 밀리초, 나노초로 내려가면 그 사이에 빈틈이 생기므로, 다음 구간의 시작을 끝값으로 쓰는 방식을 골랐습니다.
 
 <p align="center">
   <img src="docs/img/ts-batch-window-flow.png" alt="수정 전에는 14:00:01 주문이 전날 14시~당일 14시 구간 밖에 놓이고, 수정 후에는 당일 14시~다음 날 14시 구간 안에 들어가는 시간 축. 아래는 13:59:59는 이전 구간, 14:00:00과 14:00:01은 새 구간에 속함을 보여주는 확대도" width="560">
@@ -77,11 +77,11 @@ Base URL `/api/v1` · 오류 응답은 모두 `{code, message, timestamp}` 형�
 | 항목 | 방식 | 결과 | 조건 / 출처 |
 | --- | --- | --- | --- |
 | 배송 구간 경계 | 단위 테스트 | 5 / 5 통과 | `BatchTimeWindowUtilTest` |
-| 본인 담당 테스트 | 단위·통합·Repository | 32 / 32 통과 | 주문·통계·배송 구간 7개 클래스 |
+| 본인 담당 테스트 | 단위, 통합, Repository | 32 / 32 통과 | 주문, 통계, 배송 구간 7개 클래스 |
 | MySQL 통계 쿼리 | Testcontainers `mysql:8.4` | 1 / 1 통과 | `OrderItemRepositoryMySqlIntegrationTest` |
 | 백엔드 전체 | `./gradlew clean test` | 60 / 62 통과, 2건 실패 | 실패는 `ProductServiceTest` 정렬 기본값 2건 (아래 한계 참고) |
 
-공통 조건: 2026-10-26, JDK 25(GraalVM), Docker 29.6.1, fork `dev` 브랜치 기준 1회 실행했습니다. 프로젝트 당시(2026-08-28) 로컬 기록은 62개 통과·MySQL 테스트 1개 건너뜀이었습니다.
+공통 조건: 2026-10-26, JDK 25(GraalVM), Docker 29.6.1, fork `dev` 브랜치 기준 1회 실행했습니다. 프로젝트 당시(2026-08-28) 로컬 기록은 62개 통과, MySQL 테스트 1개 건너뜀이었습니다.
 
 ### 내가 틀렸던 순간
 
@@ -93,9 +93,9 @@ Base URL `/api/v1` · 오류 응답은 모두 `{code, message, timestamp}` 형�
 | --- | --- |
 | `OrderItem`에 주문 당시 단가를 저장하지 않아, 상품 가격을 바꾸면 과거 매출 통계도 바뀝니다 | 주문 시점 단가 저장 + "가격 변경 후에도 과거 매출 불변" 테스트 |
 | 유틸은 `[start, end)`인데 기존 주문 조회는 양 끝을 포함하는 Spring Data `Between`을 씁니다 | `>= start AND < end` 조회로 바꾸고 14:00 정각 데이터를 넣은 통합 테스트 추가 |
-| 같은 고객의 동시 주문에서 `Order`가 두 개 생길 수 있지만 검증하지 않았습니다 | 동시성 테스트로 먼저 재현한 뒤 유니크 제약·재시도·락 비교 |
-| 상품 기본 정렬이 PR #152에서 `DESC`로 바뀌었지만 테스트는 `ASC`를 기대해 2건이 실패합니다 | API 명세·Service 기본값·테스트를 하나의 계약으로 관리하고 CI에서 테스트를 병합 필수 검사로 지정 |
-| 관리자 API에 인증·인가가 없고, 운영 DB·CORS 설정이 코드에 섞여 있습니다 | 관리자 인증 추가, 프로파일별 설정 분리 |
+| 같은 고객의 동시 주문에서 `Order`가 두 개 생길 수 있지만 검증하지 않았습니다 | 동시성 테스트로 먼저 재현한 뒤 유니크 제약, 재시도, 락 비교 |
+| 상품 기본 정렬이 PR #152에서 `DESC`로 바뀌었지만 테스트는 `ASC`를 기대해 2건이 실패합니다 | API 명세, Service 기본값, 테스트를 하나의 계약으로 관리하고 CI에서 테스트를 병합 필수 검사로 지정 |
+| 관리자 API에 인증, 인가가 없고, 운영 DB, CORS 설정이 코드에 섞여 있습니다 | 관리자 인증 추가, 프로파일별 설정 분리 |
 
 ## 📋 프로젝트 정보
 
@@ -104,32 +104,32 @@ Base URL `/api/v1` · 오류 응답은 모두 `{code, message, timestamp}` 형�
 | 과정 | 프로그래머스 백엔드 데브코스 1차 팀 프로젝트 |
 | 기간 | 2026.08.24 ~ 2026.08.31 (5명) |
 | 원본 레포 | [prgrms-be-devcourse/NBE-14-1-YUKGAEJANG](https://github.com/prgrms-be-devcourse/NBE-14-1-YUKGAEJANG) |
-| 원본 README | [팀 README](https://github.com/prgrms-be-devcourse/NBE-14-1-YUKGAEJANG#readme) (전체 기능·API·실행 방법) · [이 레포 보존본](docs/SETUP.md) |
+| 원본 README | [팀 README](https://github.com/prgrms-be-devcourse/NBE-14-1-YUKGAEJANG#readme) (전체 기능, API, 실행 방법), [이 레포 보존본](docs/SETUP.md) |
 | 데이터 모델 | [ERD](docs/ERD.md) |
 
 | 구성원 | 담당 |
 | --- | --- |
-| **이태호 (팀장)** | **주문 생성·병합, 통계 집계·대시보드, 공통 오류 규격, Order·Global 테스트** |
-| 한종연 | 상품 목록, 정렬·페이지네이션, Product 테스트 |
+| **이태호 (팀장)** | **주문 생성, 병합, 통계 집계, 대시보드, 공통 오류 규격, Order, Global 테스트** |
+| 한종연 | 상품 목록, 정렬, 페이지네이션, Product 테스트 |
 | 송혜민 | 주문 목록, 이메일 조회, 주문 검색, 공통 예외 처리 |
-| 이제혁 | 상품 등록·이미지, 관리자 상품 등록 화면 |
-| 김영우 | 상품·주문 삭제, 마감 시간 유틸, 관리자 화면 및 API 연동 |
+| 이제혁 | 상품 등록, 이미지, 관리자 상품 등록 화면 |
+| 김영우 | 상품, 주문 삭제, 마감 시간 유틸, 관리자 화면 및 API 연동 |
 
 ## 🤝 협업과 피드백
 
 | 구분 | 내용 |
 | --- | --- |
-| 팀원 피어리뷰 | 기술 역량 4.75 · 협업·참여 태도·수행 역량 각 5.0 (팀원 4명 응답) |
-| 동료 평가 | 진행이 느려질 때 역할을 빠르게 재분배하는 팀장, 문서화·테스트·공통 작업을 먼저 맡는 사람 |
+| 팀원 피어리뷰 | 기술 역량 4.75, 그 밖에 협업, 참여 태도, 수행 역량은 각 5.0 (팀원 4명 응답) |
+| 동료 평가 | 진행이 느려질 때 역할을 빠르게 재분배하는 팀장, 문서화, 테스트, 공통 작업을 먼저 맡는 사람 |
 | 보완 의견 | 일정이 촉박해도 PR 승인과 검토에 더 무게를 두면 좋겠다는 의견 1건 → 기능 완료 시각과 리뷰 완료 시각을 일정에서 분리하기로 했습니다 |
-| 강사 피드백 | 오후 2시 합배송 규칙을 사용자 관점에서 검증한 점, H2·MySQL 차이를 별도 테스트로 다룬 점이 좋게 언급됐고, 주문 당시 가격을 저장하지 않은 설계는 개선 사항으로 지적받았습니다 |
+| 강사 피드백 | 오후 2시 합배송 규칙을 사용자 관점에서 검증한 점, H2, MySQL 차이를 별도 테스트로 다룬 점이 좋게 언급됐고, 주문 당시 가격을 저장하지 않은 설계는 개선 사항으로 지적받았습니다 |
 
 ## 🛠️ 기술 스택
 
 | 영역 | 기술 |
 | --- | --- |
 | Backend | Java 25, Spring Boot 4.1.1, Spring MVC, Spring Data JPA |
-| Database | H2 (Local·Test), MySQL 8.4 (Testcontainers 호환성 검증) |
+| Database | H2 (Local, Test), MySQL 8.4 (Testcontainers 호환성 검증) |
 | Test | JUnit 5, AssertJ, Mockito, Spring Boot Test, Testcontainers |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | Deploy | Vercel (Frontend), Railway (Backend) |
