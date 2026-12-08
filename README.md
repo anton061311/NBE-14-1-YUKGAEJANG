@@ -1,6 +1,6 @@
 # ☕ Grids & Circles
 
-**원두 주문, 관리 서비스(Spring Boot, Next.js)에서 주문 생성, 병합, 관리자 매출 통계, 공통 오류 규격을 구현하고 팀장을 맡은 프로젝트입니다.**
+**원두 주문, 관리 서비스(Spring Boot, Next.js)에서 주문 생성, 병합, 관리자 매출 통계, 공통 오류 규격을 구현하고 PL을 맡은 프로젝트입니다.**
 경계값 테스트로 "오후 2시 합배송" 구간 계산 결함을 찾아 고쳤고, 본인 담당 테스트 32개가 모두 통과합니다(2026-10-26 재실행).
 
 🔗 [배포 서비스](https://nbe-14-1-yukgaejang-1.vercel.app/), [관리자 페이지](https://nbe-14-1-yukgaejang-1.vercel.app/admin)
@@ -15,7 +15,7 @@
 | 관리자 통계 | JPQL `SUM`, `GROUP BY`, Projection으로 일별, 월별 매출과 판매량 상위 상품을 DB에서 집계 | `StatisticsService`, `OrderItemRepository` |
 | 테스트 | 주문, 배송 구간, 통계 테스트 7개 파일, 32개 (단위, 통합, MySQL 호환성 분리) | `backend/src/test/.../order`, `global/util` |
 | 프런트엔드 보완 | 통계 대시보드 API 연동, API 주소 환경변수화, 목록의 로딩, 오류, 빈 상태 처리, `Suspense` 빌드 오류 수정 | `frontend/app/admin/statistics` 등 |
-| 팀 운영 | 팀장. 역할, 우선순위 조정, 회의 시간 상한 운영, README, API 명세, QA 항목 정리 | |
+| 팀 운영 | PL. 역할, 우선순위 조정, 회의 시간 상한 운영, README, API 명세, QA 항목 정리 | |
 
 ## 🏗️ 시스템 아키텍처
 
@@ -109,7 +109,7 @@ Base URL `/api/v1`, 오류 응답은 모두 `{code, message, timestamp}` 형식�
 
 | 구성원 | 담당 |
 | --- | --- |
-| **이태호 (팀장)** | **주문 생성, 병합, 통계 집계, 대시보드, 공통 오류 규격, Order, Global 테스트** |
+| **이태호 (PL)** | **주문 생성, 병합, 통계 집계, 대시보드, 공통 오류 규격, Order, Global 테스트** |
 | 한종연 | 상품 목록, 정렬, 페이지네이션, Product 테스트 |
 | 송혜민 | 주문 목록, 이메일 조회, 주문 검색, 공통 예외 처리 |
 | 이제혁 | 상품 등록, 이미지, 관리자 상품 등록 화면 |
